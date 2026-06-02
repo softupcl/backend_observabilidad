@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String     @id @default(uuid())
+  email    String     @unique
+  password  String
+  name      String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  instances Instance[]
+}
+
+model Instance {
+  id        String   @id @default(uuid())
+  name      String
+  url       String
+  apiKey    String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  sentinelUrl   String?
+  sentinelToken String?
+  
+  contaboClientId     String?
+  contaboClientSecret String?
+  contaboApiUser      String?
+  contaboApiPassword String?
+  
+  metrics     Metric[]
+  alertConfig AlertConfig?
+  alerts      Alert[]
+}
+
+model Metric {
+  id          String   @id @default(uuid())
+  instanceId  String
+  instance    Instance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  cpu         Float
+  memoryUsed  Float
+  memoryTotal Float
+  diskUsed    Float
+  diskTotal   Float
+  recordedAt   DateTime @default(now())
+}
+
+model AlertConfig {
+  id                String   @id @default(uuid())
+  instanceId        String   @unique
+  instance          Instance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  cpuThreshold      Float    @default(90)
+  memoryThreshold   Float    @default(90)
+  diskThreshold     Float    @default(85)
+  durationMinutes   Int      @default(5)
+  notifyEmail       Boolean  @default(true)
+  notifyTelegram    Boolean  @default(false)
+  telegramChatId    String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Alert {
+  id          String   @id @default(uuid())
+  instanceId  String
+  instance    Instance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  type        String
+  value       Float
+  threshold   Float
+  message     String
+  resolved    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  resolvedAt  DateTime?
+}
